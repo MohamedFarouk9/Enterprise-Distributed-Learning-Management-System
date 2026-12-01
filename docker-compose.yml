@@ -1,0 +1,238 @@
+# Enterprise Distributed LMS — On-Demand Infrastructure (Hybrid Local-First)
+#
+# Application services (Laravel, Next.js, Node.js Gateway, FastAPI AI) run
+# NATIVELY on Windows for maximum speed and zero volume-mount friction.
+#
+# Start ONLY the profiles needed for your current feature to save RAM:
+#   docker compose --profile core up -d
+#   docker compose --profile core --profile storage --profile messaging up -d
+#   docker compose --profile all up -d  (starts core + storage + messaging + streaming + search)
+
+name: enterprise-lms-infra
+
+services:
+  # ---------------------------------------------------------------------------
+  # PROFILE: core (Lightweight — Redis + Mailpit)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: lms-redis
+    profiles: ["core", "all"]
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: lms-mailpit
+    profiles: ["core", "all"]
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: db (Optional — for teammates without native MySQL 8)
+  # ---------------------------------------------------------------------------
+  mysql:
+    image: mysql:8.4
+    container_name: lms-mysql
+    profiles: ["db"]
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-secret}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE:-enterprise_lms}"
+      MYSQL_USER: "${MYSQL_USER:-lms}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:-secret}"
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: storage (Feature 5 — S3-compatible MinIO for Video/HLS/Assets)
+  # ---------------------------------------------------------------------------
+  minio:
+    image: minio/minio:latest
+    container_name: lms-minio
+    profiles: ["storage", "all"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: "${MINIO_ROOT_USER:-lmsadmin}"
+      MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD:-lmsadmin123}"
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: messaging (Feature 5, 9 — RabbitMQ reliable queues)
+  # ---------------------------------------------------------------------------
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: lms-rabbitmq
+    profiles: ["messaging", "all"]
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER:-lms}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASS:-lms123}"
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_UI_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: streaming (Feature 2, 6, 15 — Apache Kafka in KRaft mode, no ZK)
+  # ---------------------------------------------------------------------------
+  kafka:
+    image: apache/kafka:3.8.1
+    container_name: lms-kafka
+    profiles: ["streaming", "all"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: search (Feature 2, 3 — OpenSearch single-node low-RAM dev config)
+  # ---------------------------------------------------------------------------
+  opensearch:
+    image: opensearchproject/opensearch:2.18.0
+    container_name: lms-opensearch
+    profiles: ["search", "all"]
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "${OPENSEARCH_PORT:-9200}:9200"
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: graph (Feature 13 — Neo4j Skill Graph & Prerequisite Engine)
+  # ---------------------------------------------------------------------------
+  neo4j:
+    image: neo4j:5-community
+    container_name: lms-neo4j
+    profiles: ["graph"]
+    environment:
+      NEO4J_AUTH: "${NEO4J_AUTH:-neo4j/lmsneo4j123}"
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+    ports:
+      - "${NEO4J_HTTP_PORT:-7474}:7474"
+      - "${NEO4J_BOLT_PORT:-7687}:7687"
+    volumes:
+      - neo4j_data:/data
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: ai-vector (Feature 15, 16 — Qdrant Vector DB for RAG embeddings)
+  # ---------------------------------------------------------------------------
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: lms-qdrant
+    profiles: ["ai-vector"]
+    ports:
+      - "${QDRANT_HTTP_PORT:-6333}:6333"
+      - "${QDRANT_GRPC_PORT:-6334}:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: serverless (Feature 12 — LocalStack AWS Lambda / S3 simulation)
+  # ---------------------------------------------------------------------------
+  localstack:
+    image: localstack/localstack:latest
+    container_name: lms-localstack
+    profiles: ["serverless"]
+    environment:
+      SERVICES: "lambda,s3,sqs"
+      DEBUG: "0"
+    ports:
+      - "${LOCALSTACK_PORT:-4566}:4566"
+    volumes:
+      - localstack_data:/var/lib/localstack
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # PROFILE: observability (Feature 20 — Prometheus + Grafana)
+  # ---------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: lms-prometheus
+    profiles: ["observability"]
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./infra/docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: lms-grafana
+    profiles: ["observability"]
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASS:-admin}"
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  mysql_data:
+  minio_data:
+  rabbitmq_data:
+  kafka_data:
+  opensearch_data:
+  neo4j_data:
+  qdrant_data:
+  localstack_data:
+  prometheus_data:
+  grafana_data:
