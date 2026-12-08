@@ -111,7 +111,7 @@ services:
   # PROFILE: streaming (Feature 2, 6, 15 — Apache Kafka in KRaft mode, no ZK)
   # ---------------------------------------------------------------------------
   kafka:
-    image: apache/kafka:3.8.1
+    image: apache/kafka:4.3.1
     container_name: lms-kafka
     profiles: ["streaming", "all"]
     environment:
