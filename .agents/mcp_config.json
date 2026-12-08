@@ -3,7 +3,7 @@
         "laravel-boost": {
             "command": "php",
             "args": ["artisan", "boost:mcp"],
-            "cwd": "E:/LMS/backend"
+            "cwd": "E:/Enterprise-Distributed-Learning-Management-System/backend"
         }
     }
 }

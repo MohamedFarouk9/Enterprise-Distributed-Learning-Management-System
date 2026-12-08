@@ -29,6 +29,8 @@ backend/public/storage
 backend/bootstrap/cache/*.php
 !backend/bootstrap/cache/.gitignore
 backend/.phpunit.result.cache
+backend/.agents/
+backend/.claude/
 
 # Node.js / Next.js
 node_modules/
