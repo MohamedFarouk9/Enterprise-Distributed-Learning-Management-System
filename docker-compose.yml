@@ -136,7 +136,7 @@ services:
   # PROFILE: search (Feature 2, 3 — OpenSearch single-node low-RAM dev config)
   # ---------------------------------------------------------------------------
   opensearch:
-    image: opensearchproject/opensearch:2.18.0
+    image: opensearchproject/opensearch:3.10.1
     container_name: lms-opensearch
     profiles: ["search", "all"]
     environment:
