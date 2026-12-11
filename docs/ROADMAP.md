@@ -3,7 +3,7 @@
 > **Rule:** Check off `[x]` each phase only after passing the Review & Checkpoint loop in `MENTOR_RULES.md`.
 
 ## Phase 0: Foundation
-- [ ] **Phase 0:** Monorepo structure (Laravel Core, Node.js Real-time Gateway, FastAPI AI Service, Next.js Frontend), Docker Compose with Profiles (to manage local RAM), Laravel Modular Monolith boundaries, coding standards (Larastan/Laravel Pint/ESLint), CI pipeline with Snyk/Dependabot, OpenTelemetry & structured logging.
+- [x] **Phase 0:** Monorepo structure (Laravel Core, Node.js Real-time Gateway, FastAPI AI Service, Next.js Frontend), Docker Compose with Profiles (to manage local RAM), Laravel Modular Monolith boundaries, coding standards (Larastan/Laravel Pint/ESLint), CI pipeline with Snyk/Dependabot, OpenTelemetry & structured logging.
 
 ## Core & Governance
 - [ ] **Feature 1:** Identity, Granular RBAC, Security Basics & Feature Flags Engine (including the Global & Per-Feature AI Kill-Switch).
@@ -37,4 +37,5 @@
 ---
 
 ## Completed ADRs & Notes
-- *(Log ADR filenames and key decisions here as you progress)*
+- `0001-modular-monolith-and-hybrid-local-first.md` — Laravel 13 Modular Monolith (`Modules\` + `Shared\`), decoupled Node.js Gateway & FastAPI AI, Hybrid Local-First Docker Profiles, TailAdmin Next.js 16.
+- `0002-identity-rbac-and-feature-flags.md` — Sanctum Core API Auth + RS256 Service JWTs, Custom Lean UUIDv7 RBAC inside `Modules\Identity`, Redis-backed Hierarchical AI Kill-Switch in `Modules\Governance`, Next.js HttpOnly Cookie BFF pattern.
