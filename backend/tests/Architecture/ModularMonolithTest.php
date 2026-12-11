@@ -34,6 +34,31 @@ arch('identity domain never depends on presentation or infrastructure')
         'Modules\Identity\Infrastructure',
     ]);
 
+arch('governance domain never depends on presentation or infrastructure')
+    ->expect('Modules\Governance\Domain')
+    ->not->toUse([
+        'Modules\Governance\Presentation',
+        'Modules\Governance\Infrastructure',
+    ]);
+
+arch('identity only talks to governance via contracts')
+    ->expect('Modules\Identity')
+    ->not->toUse([
+        'Modules\Governance\Domain',
+        'Modules\Governance\Application',
+        'Modules\Governance\Infrastructure',
+        'Modules\Governance\Presentation',
+    ]);
+
+arch('governance only talks to identity via contracts')
+    ->expect('Modules\Governance')
+    ->not->toUse([
+        'Modules\Identity\Domain',
+        'Modules\Identity\Application',
+        'Modules\Identity\Infrastructure',
+        'Modules\Identity\Presentation',
+    ]);
+
 arch('no debug functions left in codebase')
     ->expect(['dd', 'dump', 'ray', 'var_dump', 'print_r'])
     ->not->toBeUsed();

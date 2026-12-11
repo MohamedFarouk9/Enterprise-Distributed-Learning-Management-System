@@ -8,5 +8,8 @@ parameters:
     # Start at level 6 for strict type safety without drowning in legacy noise
     level: 6
 
+    # Parse Laravel 11+ protected function casts(): array return arrays accurately
+    parseModelCastsMethod: true
+
     # Ignore Laravel skeleton files that will be replaced as modules grow
     excludePaths: []
