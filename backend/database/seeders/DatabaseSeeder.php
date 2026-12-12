@@ -6,6 +6,8 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Modules\Identity\Domain\Enums\RoleSlug;
+use Modules\Identity\Domain\Models\Role;
 use Modules\Identity\Domain\Models\User;
 
 class DatabaseSeeder extends Seeder
@@ -17,11 +19,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(RbacSeeder::class);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $user = User::query()->firstOrCreate(
+            ['email' => 'test@example.com'],
+            User::factory()->raw([
+                'name' => 'Test User',
+                'email' => 'test@example.com',
+            ]),
+        );
+
+        $studentRole = Role::query()->where('slug', RoleSlug::Student->value)->first();
+
+        if ($studentRole !== null) {
+            $user->roles()->syncWithoutDetaching([(string) $studentRole->getKey()]);
+        }
     }
 }

@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Modules\Identity\Domain\Enums\RoleSlug;
 use Modules\Identity\Domain\Enums\UserStatus;
 
 #[Fillable(['name', 'email', 'password', 'status'])]
@@ -25,6 +27,26 @@ class User extends Authenticatable
     protected static function newFactory(): UserFactory
     {
         return UserFactory::new();
+    }
+
+    /**
+     * @return BelongsToMany<Role, $this>
+     */
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class, 'user_role')
+            ->withPivot('assigned_at');
+    }
+
+    public function hasRole(RoleSlug|string $role): bool
+    {
+        $slug = $role instanceof RoleSlug ? $role->value : $role;
+
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->contains('slug', $slug);
+        }
+
+        return $this->roles()->where('slug', $slug)->exists();
     }
 
     public function isSuspended(): bool
