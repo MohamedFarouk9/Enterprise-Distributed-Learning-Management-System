@@ -18,7 +18,7 @@ final readonly class GetAuthenticatedProfile
      */
     public function handle(User $user): array
     {
-        //loadMissing:Loads the roles relationship if it hasn't been loaded yet.
+        // loadMissing:Loads the roles relationship if it hasn't been loaded yet.
         $user->loadMissing('roles');
 
         /** @var list<string> $roles */
