@@ -22,6 +22,8 @@
       "pro": "pro"
     },
     "items": {
+      "administration": "Administration",
+      "usersAndRoles": "Users & Roles",
       "dashboard": "Dashboard",
       "ecommerceHome": "Ecommerce",
       "analytics": "Analytics",

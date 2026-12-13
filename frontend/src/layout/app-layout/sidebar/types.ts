@@ -8,6 +8,7 @@ export interface SubItem {
   pro?: boolean;
   new?: boolean;
   target?: string;
+  requiredPermission?: string;
 }
 
 export interface NavItem {
@@ -16,5 +17,6 @@ export interface NavItem {
   path?: string;
   new?: boolean;
   target?: string;
+  requiredPermission?: string;
   subItems?: SubItem[];
 }

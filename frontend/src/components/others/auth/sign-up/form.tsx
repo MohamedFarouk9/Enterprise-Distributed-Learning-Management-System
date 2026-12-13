@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -11,19 +12,24 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { EyeCloseIcon, EyeIcon } from "@/icons";
+import type { AuthUser } from "@/lib/auth/types";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { signUpSchema, type SignUpFormData } from "./schema";
 
 export default function SignUpFormFields() {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<SignUpFormData>({
     resolver: zodResolver(signUpSchema),
@@ -38,8 +44,45 @@ export default function SignUpFormFields() {
     mode: "onTouched",
   });
 
-  const handleFormSubmit = async (_data: SignUpFormData) => {
-    // handle submit action
+  const handleFormSubmit = async (data: SignUpFormData) => {
+    setServerError(null);
+
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: `${data.fname.trim()} ${data.lname.trim()}`.trim(),
+          email: data.email,
+          password: data.password,
+          password_confirmation: data.confirmPassword,
+        }),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        user?: AuthUser;
+        message?: string;
+        errors?: Record<string, string[]>;
+      };
+
+      if (!response.ok || !payload.user) {
+        if (payload.errors?.email?.[0]) {
+          setError("email", { message: payload.errors.email[0] });
+        }
+        if (payload.errors?.password?.[0]) {
+          setError("password", { message: payload.errors.password[0] });
+        }
+        setServerError(
+          payload.message ?? "Unable to create account. Please review the form.",
+        );
+        return;
+      }
+
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setServerError("Network error while contacting authentication service.");
+    }
   };
 
   return (
@@ -48,6 +91,13 @@ export default function SignUpFormFields() {
       className="space-y-5"
       noValidate
     >
+      {serverError && (
+        <Alert variant="destructive">
+          <AlertTitle>Registration failed</AlertTitle>
+          <AlertDescription>{serverError}</AlertDescription>
+        </Alert>
+      )}
+
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field data-invalid={Boolean(errors.fname)}>
           <FieldLabel className="mb-1.5 block">
@@ -97,11 +147,12 @@ export default function SignUpFormFields() {
           <InputGroupInput
             {...register("password")}
             type={showPassword ? "text" : "password"}
-            placeholder="Enter your password"
+            placeholder="Min 10 chars, upper, lower, number & symbol"
             aria-invalid={errors.password ? "true" : undefined}
           />
           <InputGroupAddon align="inline-end">
             <InputGroupButton
+              type="button"
               size="icon-xs"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
@@ -131,6 +182,7 @@ export default function SignUpFormFields() {
           />
           <InputGroupAddon align="inline-end">
             <InputGroupButton
+              type="button"
               size="icon-xs"
               onClick={() => setShowConfirmPassword((prev) => !prev)}
               aria-label={

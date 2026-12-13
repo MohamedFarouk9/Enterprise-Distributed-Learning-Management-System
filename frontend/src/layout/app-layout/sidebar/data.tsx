@@ -13,6 +13,18 @@ import type { NavItem } from "./types";
 
 export const navItems: NavItem[] = [
   {
+    icon: <UserCircleIcon className="size-6" />,
+    key: "administration",
+    requiredPermission: "identity.users.view",
+    subItems: [
+      {
+        key: "usersAndRoles",
+        path: "/admin/users",
+        requiredPermission: "identity.users.view",
+      },
+    ],
+  },
+  {
     icon: <LayoutGridIcon className="size-6" />,
     key: "dashboard",
     subItems: [{ key: "ecommerceHome", path: "/" }],

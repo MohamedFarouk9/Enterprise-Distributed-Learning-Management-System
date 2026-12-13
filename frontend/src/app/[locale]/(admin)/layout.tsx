@@ -1,25 +1,19 @@
-"use client";
+import DashboardShell from "@/layout/app-layout/dashboard-shell";
+import { fetchCurrentUser } from "@/lib/auth/server";
+import { redirect } from "next/navigation";
+import React from "react";
 
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import AppHeader from "@/layout/app-layout/header";
-import AppSidebar from "@/layout/app-layout/sidebar";
-
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <SidebarProvider>
-      <AppSidebar />
+  const user = await fetchCurrentUser();
 
-      <SidebarInset>
-        <AppHeader />
+  if (!user) {
+    // Route through /api/auth/clear so stale HttpOnly cookies are removed before /signin.
+    redirect("/api/auth/clear");
+  }
 
-        <div className="p-4 mx-auto w-full max-w-(--breakpoint-2xl) md:p-6">
-          {children}
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
-  );
+  return <DashboardShell user={user}>{children}</DashboardShell>;
 }

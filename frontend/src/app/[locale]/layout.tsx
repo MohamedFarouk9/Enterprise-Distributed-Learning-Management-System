@@ -1,5 +1,6 @@
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/context/theme-context";
+import QueryProvider from "@/providers/query-provider";
 import { isRtl } from "@/i18n/languages";
 import { type Locale, routing } from "@/i18n/routing";
 import { cn } from "@/utils";
@@ -44,11 +45,13 @@ export default async function RootLayout({
         className={cn("relative isolate dark:bg-gray-900", outfit.className)}
       >
         <NextIntlClientProvider>
-          <ThemeProvider>
-            <DirectionProvider direction={rtl ? "rtl" : "ltr"}>
-              <TooltipProvider>{children}</TooltipProvider>
-            </DirectionProvider>
-          </ThemeProvider>
+          <QueryProvider>
+            <ThemeProvider>
+              <DirectionProvider direction={rtl ? "rtl" : "ltr"}>
+                <TooltipProvider>{children}</TooltipProvider>
+              </DirectionProvider>
+            </ThemeProvider>
+          </QueryProvider>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -12,18 +13,41 @@ import {
 } from "@/components/ui/input-group";
 import { Link } from "@/i18n/navigation";
 import { EyeCloseIcon, EyeIcon } from "@/icons";
+import type { AuthUser } from "@/lib/auth/types";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { signInSchema, type SignInFormData } from "./schema";
 
+const DEMO_ACCOUNTS = [
+  {
+    label: "Admin",
+    email: "admin@lms.test",
+    password: "AdminPass#2026",
+  },
+  {
+    label: "Instructor",
+    email: "instructor@lms.test",
+    password: "InstructorPass#2026",
+  },
+  {
+    label: "Student",
+    email: "student@lms.test",
+    password: "StudentPass#2026",
+  },
+] as const;
+
 export default function SignInFormFields() {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<SignInFormData>({
     resolver: zodResolver(signInSchema),
@@ -35,8 +59,54 @@ export default function SignInFormFields() {
     mode: "onTouched",
   });
 
-  const handleFormSubmit = async (_data: SignInFormData) => {
-    // handle submit action
+  const handleQuickFill = (email: string, password: string) => {
+    setServerError(null);
+    setValue("email", email, { shouldValidate: true });
+    setValue("password", password, { shouldValidate: true });
+  };
+
+  const handleFormSubmit = async (data: SignInFormData) => {
+    setServerError(null);
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: data.email,
+          password: data.password,
+          keepLoggedIn: Boolean(data.keepLoggedIn),
+        }),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        user?: AuthUser;
+        message?: string;
+      };
+
+      if (!response.ok || !payload.user) {
+        setServerError(
+          payload.message ?? "Unable to sign in. Please check your credentials.",
+        );
+        return;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const nextParam = params.get("next");
+      const safeNext =
+        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+          ? nextParam
+          : null;
+
+      const defaultDestination = payload.user.roles.includes("admin")
+        ? "/admin/users"
+        : "/";
+
+      router.replace(safeNext ?? defaultDestination);
+      router.refresh();
+    } catch {
+      setServerError("Network error while contacting authentication service.");
+    }
   };
 
   return (
@@ -45,6 +115,32 @@ export default function SignInFormFields() {
       className="space-y-5"
       noValidate
     >
+      {serverError && (
+        <Alert variant="destructive">
+          <AlertTitle>Sign-in failed</AlertTitle>
+          <AlertDescription>{serverError}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-white/3">
+        <p className="mb-2 text-xs font-medium text-gray-600 dark:text-gray-400">
+          Quick fill seeded demo account:
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {DEMO_ACCOUNTS.map((account) => (
+            <Button
+              key={account.email}
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => handleQuickFill(account.email, account.password)}
+            >
+              {account.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
       <Field data-invalid={Boolean(errors.email)}>
         <FieldLabel className="mb-1.5 block">
           Email <span className="text-red-500">*</span>
@@ -52,7 +148,7 @@ export default function SignInFormFields() {
         <Input
           {...register("email")}
           type="email"
-          placeholder="info@gmail.com"
+          placeholder="admin@lms.test"
           aria-invalid={errors.email ? "true" : undefined}
         />
         <FieldError errors={[errors.email]} />
@@ -71,6 +167,7 @@ export default function SignInFormFields() {
           />
           <InputGroupAddon align="inline-end">
             <InputGroupButton
+              type="button"
               size="icon-xs"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
@@ -128,4 +225,3 @@ export default function SignInFormFields() {
     </form>
   );
 }
-

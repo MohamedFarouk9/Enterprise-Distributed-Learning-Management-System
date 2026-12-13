@@ -6,7 +6,6 @@ namespace Modules\Identity\Application\Actions;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Modules\Identity\Domain\Models\Permission;
 use Modules\Identity\Domain\Models\Role;
 
 final class ListRoles

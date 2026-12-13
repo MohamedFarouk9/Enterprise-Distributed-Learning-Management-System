@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Modules\Identity\Presentation\Http\Controllers;
 
@@ -19,7 +21,7 @@ final class RoleManagementController
         $roles = $action->handle();
 
         return response()->json([
-            'data' => $roles->map(static fn(Role $role): array => RoleResource::make($role))->values()->all(),
+            'data' => $roles->map(static fn (Role $role): array => RoleResource::make($role))->values()->all(),
         ]);
     }
 
@@ -27,7 +29,7 @@ final class RoleManagementController
     {
         $actor = $request->user();
 
-        if (!$actor instanceof User) {
+        if (! $actor instanceof User) {
             abort(401, 'Unauthenticated.');
         }
 

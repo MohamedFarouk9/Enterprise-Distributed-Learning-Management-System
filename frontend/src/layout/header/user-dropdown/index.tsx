@@ -12,6 +12,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
+import { useAuth } from "@/context/auth-context";
 import { getLanguage, languages } from "@/i18n/languages";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -25,11 +26,18 @@ import {
 } from "@/icons";
 import { cn } from "@/utils";
 import { useLocale, useTranslations } from "next-intl";
-import Image from "next/image";
 import { useState } from "react";
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "U";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export default function UserDropdown() {
   const t = useTranslations("userDropdown");
+  const { user, signOut } = useAuth();
   const locale = useLocale() as Locale;
   const router = useRouter();
   const pathname = usePathname();
@@ -37,6 +45,8 @@ export default function UserDropdown() {
 
   const currentLang = getLanguage(locale);
   const CurrentFlagIcon = currentLang.FlagIcon;
+  const initials = getInitials(user.name);
+  const shortName = user.name.trim().split(/\s+/)[0] ?? user.name;
 
   const handleSelectLanguage = (id: Locale) => {
     router.replace(pathname, { locale: id });
@@ -45,16 +55,11 @@ export default function UserDropdown() {
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger className="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400">
-        <span className="me-3 h-11 w-11 overflow-hidden rounded-lg">
-          <Image
-            width={44}
-            height={44}
-            src="/images/user/owner.png"
-            alt="User"
-          />
+        <span className="me-3 flex h-11 w-11 items-center justify-center rounded-lg bg-brand-50 text-sm font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+          {initials}
         </span>
 
-        <span className="me-1 block text-sm font-medium">Musharof</span>
+        <span className="me-1 block text-sm font-medium">{shortName}</span>
 
         <ChevronDownIcon
           className={cn(
@@ -66,12 +71,19 @@ export default function UserDropdown() {
 
       <DropdownMenuContent align="end" sideOffset={12} className="w-65 p-3">
         <div className="px-3 py-2">
-          <span className="block text-sm font-medium text-gray-700 dark:text-gray-400">
-            Musharof Chowdhury
+          <span className="block text-sm font-medium text-gray-800 dark:text-white/90">
+            {user.name}
           </span>
-          <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-            randomuser@pimjo.com
+          <span className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">
+            {user.email}
           </span>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {user.roles.map((role) => (
+              <Badge key={role} variant="light" color="primary" size="sm">
+                {role}
+              </Badge>
+            ))}
+          </div>
         </div>
 
         <DropdownMenuSeparator />
@@ -155,7 +167,7 @@ export default function UserDropdown() {
 
         <DropdownMenuItem
           variant="destructive"
-          render={<Link href="/signin" />}
+          onClick={() => void signOut()}
         >
           <LogOutIcon />
           {t("signOut")}
