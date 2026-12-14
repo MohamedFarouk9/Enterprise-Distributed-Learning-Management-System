@@ -20,7 +20,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(RbacSeeder::class);
+        $this->call([
+            RbacSeeder::class,
+            FeatureFlagSeeder::class,
+        ]);
 
         $demoAccounts = [
             [
