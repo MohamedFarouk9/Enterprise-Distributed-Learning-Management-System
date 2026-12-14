@@ -24,6 +24,7 @@
     "items": {
       "administration": "Administration",
       "usersAndRoles": "Users & Roles",
+      "featureFlags": "AI & Feature Flags",
       "dashboard": "Dashboard",
       "ecommerceHome": "Ecommerce",
       "analytics": "Analytics",

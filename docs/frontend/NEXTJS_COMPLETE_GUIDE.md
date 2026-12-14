@@ -32,6 +32,31 @@ Inside `src/app/`, Next.js treats filenames as **routing conventions** (the same
 
 ---
 
+## 1.5 What Is a BFF & What Is Strict vs. Flexible in Next.js?
+
+### What Is a BFF (Backend-for-Frontend)?
+**BFF** simply means a thin backend layer sitting **between your Browser React UI and your Microservices / Laravel Core**—owned by the frontend server (`Next.js`).
+
+```text
+Browser (React)  ──[HttpOnly Cookie]──▶  Next.js Server (BFF)  ──[Bearer Token]──▶  Laravel / FastAPI / Node
+```
+
+Why not let Browser React call `http://127.0.0.1:8000` directly?
+1. **Security:** Browser JavaScript **never touches** your Sanctum Bearer token (`HttpOnly` cookie blocks XSS token theft).
+2. **Zero CORS headaches:** The browser only calls `http://localhost:3000/api/...` (same origin!).
+3. **One gateway for multiple backends:** Later, your UI calls `/api/...` and Next.js can route to Laravel (`8000`), Node.js, or FastAPI (`8001`) cleanly.
+
+### What Is Strict (Next.js Rules You Cannot Change) vs. Flexible (Just Like React)?
+
+| Layer | Strict Next.js Rule (Cannot Change) | Flexible Team Pattern (Same as React!) |
+| :--- | :--- | :--- |
+| **Routing (`router.tsx`)** | **No `router.tsx` file.** Every route MUST be a folder + `page.tsx` inside `src/app/`. | Route Groups `(admin)`, `(public)` to organize portals cleanly. |
+| **Special Filenames** | Must use exact names: `page.tsx`, `layout.tsx`, `route.ts`, `loading.tsx`, `error.tsx`, `src/proxy.ts`. | Internal components inside `src/features/<domain>/components/*` can have any clear filename. |
+| **API Client (`apiClient`)** | Client components call our BFF (`/api/v1/...`) instead of raw Laravel URLs; Server components use `backendFetch()`. | Having ONE `apiRequest<T>()` in `src/lib/api/client.ts` + per-feature `*.api.ts` files (exact same pattern you use in React!). |
+| **Data Fetching & State** | Initial page data is fetched in Server Components (`page.tsx`); dynamic browser state lives in `"use client"`. | Using **TanStack Query v5** (`useQuery`, `useMutation`) + splitting components at ~100–150 lines. |
+
+---
+
 ## 2. State Management: Server State vs. UI State
 
 A very common React mistake is putting API responses into `useState` + `fetch()` inside components:

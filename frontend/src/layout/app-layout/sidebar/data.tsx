@@ -22,6 +22,11 @@ export const navItems: NavItem[] = [
         path: "/admin/users",
         requiredPermission: "identity.users.view",
       },
+      {
+        key: "featureFlags",
+        path: "/admin/feature-flags",
+        requiredPermission: "governance.flags.toggle",
+      },
     ],
   },
   {
