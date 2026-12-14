@@ -6,7 +6,7 @@
 - [x] **Phase 0:** Monorepo structure (Laravel Core, Node.js Real-time Gateway, FastAPI AI Service, Next.js Frontend), Docker Compose with Profiles (to manage local RAM), Laravel Modular Monolith boundaries, coding standards (Larastan/Laravel Pint/ESLint), CI pipeline with Snyk/Dependabot, OpenTelemetry & structured logging.
 
 ## Core & Governance
-- [ ] **Feature 1:** Identity, Granular RBAC, Security Basics & Feature Flags Engine (including the Global & Per-Feature AI Kill-Switch).
+- [x] **Feature 1:** Identity, Granular RBAC, Security Basics & Feature Flags Engine (including the Global & Per-Feature AI Kill-Switch).
 - [ ] **Feature 2:** Immutable Audit Logging Pipeline (Kafka -> OpenSearch).
 - [ ] **Feature 3:** Course Catalog, Categories & OpenSearch Event-Driven Indexing.
 - [ ] **Feature 4:** Course Authoring (sections/lessons, drafts/publishing, versioning).

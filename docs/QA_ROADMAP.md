@@ -11,7 +11,7 @@
 | Feature | Checkpoint Qs | Status | Q&A File |
 | :--- | :--- | :--- | :--- |
 | **Phase 0:** Foundation & Monorepo Architecture | 6 | ✅ Reviewed | [00-foundation.md](qa/00-foundation.md) |
-| **Feature 1:** Identity, Granular RBAC & AI Kill-Switch | — | Not started | _Pending_ |
+| **Feature 1:** Identity, Granular RBAC & AI Kill-Switch | 3 | ⏳ Awaiting answers | [01-identity-rbac-and-ai-kill-switch.md](qa/01-identity-rbac-and-ai-kill-switch.md) |
 | **Feature 2:** Immutable Audit Logging Pipeline (Kafka -> OpenSearch) | — | Not started | _Pending_ |
 | **Feature 3:** Course Catalog, Categories & OpenSearch Indexing | — | Not started | _Pending_ |
 | **Feature 4:** Course Authoring (Sections/Lessons, Drafts, Versioning) | — | Not started | _Pending_ |
